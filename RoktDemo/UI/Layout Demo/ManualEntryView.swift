@@ -80,7 +80,8 @@ struct ManualEntryView: View {
             creativeIds: splitCSV(creativeIdsText),
             layoutVariantIds: splitCSV(layoutVariantIdsText),
             language: language.trimmingCharacters(in: .whitespaces),
-            catalogItemId: trimmedCatalogId.isEmpty ? nil : trimmedCatalogId
+            catalogItemId: trimmedCatalogId.isEmpty ? nil : trimmedCatalogId,
+            catalogItems: nil
         )
     }
 

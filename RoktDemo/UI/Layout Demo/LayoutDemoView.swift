@@ -120,7 +120,7 @@ struct LayoutDemoView: View {
     }
     func showPlacement() {
         let attrs = viewModel.getAttributes()
-        print("[LayoutDemoView] showPlacement called. attributes=\(attrs)")
+        // The attributes carry the scanned preview's creative and product ids, so they are never logged.
         Rokt.selectPlacements(
             identifier: "",
             attributes: attrs,

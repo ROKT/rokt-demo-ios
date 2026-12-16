@@ -80,9 +80,10 @@ class LayoutDemoViewModel: ObservableObject {
         attributes["billingzipcode"] = "07762"
 
         // On the demo path, catalog creatives render from items supplied inline
-        // on the slot. The preview payload carries item-group ids only, so
-        // synthesize deterministic placeholder items for a stable preview.
-        let catalogItems: [[String: Any]] = (preview.catalogItemId ?? "")
+        // on the slot. A layout preview QR code may name each slot's real
+        // products (`catalogItems`), which the API looks up whole. Without them, the
+        // manual entry's item-group ids become deterministic placeholder items.
+        let placeholderItems: [[String: Any]] = (preview.catalogItemId ?? "")
             .split(separator: ",")
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
@@ -107,8 +108,11 @@ class LayoutDemoViewModel: ObservableObject {
                 "layout_variant_id": layoutVariantId,
                 "creative_id": creativeId
             ]
-            if !catalogItems.isEmpty {
-                slot["catalog_items"] = catalogItems
+            let realItems = Self.catalogItemsOf(preview, slot: index)
+            if !realItems.isEmpty {
+                slot["catalog_items"] = realItems
+            } else if !placeholderItems.isEmpty {
+                slot["catalog_items"] = placeholderItems
             }
             slots.append(slot)
         }
@@ -132,5 +136,21 @@ class LayoutDemoViewModel: ObservableObject {
         }
 
         return attributes
+    }
+
+    /// A slot's real products from the QR code, in the `demo_config` wire shape; none when the
+    /// code names none for it. An item with a missing or blank variant or product id is left out.
+    static func catalogItemsOf(_ preview: PreviewData, slot index: Int) -> [[String: Any]] {
+        guard let slots = preview.catalogItems, index < slots.count else { return [] }
+        return slots[index].compactMap { item in
+            let itemId = item.itemId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let groupId = item.groupId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            guard !itemId.isEmpty, !groupId.isEmpty else { return nil }
+            var wire: [String: Any] = ["item_id": itemId, "group_id": groupId]
+            if let copy = item.copy, !copy.isEmpty {
+                wire["copy"] = copy
+            }
+            return wire
+        }
     }
 }
